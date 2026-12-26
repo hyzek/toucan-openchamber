@@ -48,6 +48,13 @@ Provenance for the Toucan-on-OpenChamber captures in this folder.
 - Zero console errors, page errors or failed requests were recorded on the
   Toucan surface across Home, all Garden notes sessions, Changes, model picker,
   Settings (Dark/Light), server popover and Statistics.
+- The full upstream `packages/web` suite is not green on this Windows host
+  (808 of 967 files passed, 142 failed on platform-dependent server tests such
+  as POSIX paths, missing `sleep` and EPERM cleanup). `bunx vitest run src`
+  passed 21 of 22 files / 359 tests; the one failing file
+  (`runtimeConfig.auth-isolation.test.ts`, 6 tests) spawns a bare `bun`
+  executable that `spawnSync` cannot start from this Node process. The new
+  gateway tests and the Toucan tests pass; no upstream server code was changed.
 
 ## Not captured
 

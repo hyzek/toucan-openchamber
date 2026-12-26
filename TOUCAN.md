@@ -142,7 +142,9 @@ Run on 2026-12-26 from the `feat/toucan-ui` worktree in
 | `bun run --cwd packages/web type-check:server` | pass |
 | `bunx tsc -b` in `packages/web` | pass |
 | `bunx vitest run src/toucan/gateway.test.ts` | 17 tests pass |
-| `bun run --cwd packages/web test` | see the final verification note below |
+| `bunx vitest run src` in `packages/web` | 21 of 22 files pass (359 tests); only `runtimeConfig.auth-isolation.test.ts` (6 tests) fails because it spawns a bare `bun` executable, which `spawnSync` cannot launch from this Windows Node process — an environment limitation, not gateway code |
+| `bun run --cwd packages/web test` (full upstream web suite) | not green on this Windows host: 808 files / 17,337 tests passed, 142 files / 666 tests failed, 17 skipped; the failures are upstream platform-dependent server tests (POSIX paths, missing `sleep`, `CLAUDE_CONFIG_DIR`, EPERM cleanup), not the Toucan gateway tests |
+| `bun run --cwd packages/web lint` | pass |
 | `bun run build:web` | pass — server + Vite bundle + service worker |
 | Built server smoke (`node packages/web/build/bin/cli.js serve --port 3901`) | bundled OpenCode server ready; `/` returns Toucan, `/classic.html` returns OpenChamber |
 | Live browser run (Playwright Chromium 1440×920, zero console/page errors on Toucan) | projects/sessions loaded through the gateway; Home, thread, tool log, inline diff, Changes page, model picker, Settings (Dark/Light), server popover and live Statistics verified |
@@ -170,12 +172,12 @@ OpenCode history; the usage/cost numbers are real local values, not fixtures.
   runtime-warning path.
 - Plan from `todowrite`: the installed OpenCode build did not expose a
   `todowrite` tool in this session, so the Plan section honestly stayed empty.
-- Full OpenChamber server, UI and Electron suites (the new gateway tests and
-  the carried-over Toucan tests pass; `packages/web` full suite result is
-  recorded in the final work log).
-- Electron packaging, mobile, VS Code extension and mini-chat surfaces. They
-  still build from the untouched upstream packages; only the web root and
-  classic fallback were exercised here.
+- OpenChamber's full web suite is not green on this Windows host (808/967
+  files passed; failures are platform-dependent upstream server tests). The
+  server, UI, VS Code and Electron suites were not fully triaged or verified
+  here, and Electron packaging, mobile, VS Code extension and mini-chat
+  surfaces were not exercised. They still build from the untouched upstream
+  packages; only the web root and classic fallback were exercised.
 
 ### Known limits
 
