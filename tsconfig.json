@@ -17,7 +17,9 @@
     "resolveJsonModule": true,
     "paths": {
       "@openchamber/ui/*": ["./packages/ui/src/*"],
-      "@openchamber/web/*": ["./packages/web/src/*"]
+      "@openchamber/web/*": ["./packages/web/src/*"],
+      "@toucan/ui": ["./packages/toucan/src/main.tsx"],
+      "@toucan/ui/*": ["./packages/toucan/src/*"]
     }
   }
 }

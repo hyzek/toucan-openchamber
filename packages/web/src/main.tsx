@@ -1,118 +1,55 @@
 import { createConfiguredWebAPIs, getDesktopRelayRestoreReady } from './runtimeConfig';
-import { registerSW } from 'virtual:pwa-register';
-
-import type { RuntimeAPIs } from '@openchamber/ui/lib/api/types';
-import { resolveHostedSurface, watchHostedSurfaceViewport, type HostedSurface } from '@openchamber/ui/lib/runtimeSurface';
+import { runtimeFetch } from '@openchamber/ui/lib/runtime-fetch';
 import { importAtStartup, startApp } from '@openchamber/ui/lib/chunkLoadRecovery';
-import '@openchamber/ui/index.css';
-import '@openchamber/ui/styles/fonts';
-import '@openchamber/ui/styles/katex-css';
+import { installToucanGatewayHost } from './toucan/install';
 
-declare global {
-  interface Window {
-    __OPENCHAMBER_RUNTIME_APIS__?: RuntimeAPIs;
-    __OPENCHAMBER_SURFACE__?: HostedSurface;
-  }
-}
-
-const hostedSurface: HostedSurface = resolveHostedSurface();
-
-type PrerenderingDocument = Document & {
-  prerendering?: boolean;
+// Toucan is the primary UI of this fork. Older OpenChamber builds registered a
+// service worker that would keep serving the previous shell from cache, so
+// unregister any existing worker before mounting the Charcoal surface.
+const unregisterLegacyServiceWorkers = (): void => {
+  if (!('serviceWorker' in navigator)) return;
+  void navigator.serviceWorker
+    .getRegistrations()
+    .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
+    .catch(() => undefined);
 };
 
-const canUseServiceWorker = (): boolean => {
-  if (!('serviceWorker' in navigator)) return false;
-  if (!window.isSecureContext) return false;
-  if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return false;
-
-  const documentState = document as PrerenderingDocument;
-  if (documentState.prerendering || String(document.visibilityState) === 'prerender') {
+/**
+ * Password, passkey and account sign-in stay on OpenChamber's classic auth
+ * gate. When the gateway requires a session, hand off there and return to the
+ * Toucan surface immediately after sign-in.
+ */
+const needsSignIn = async (): Promise<boolean> => {
+  try {
+    const response = await runtimeFetch('/auth/session', {
+      method: 'GET',
+      credentials: 'include',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    });
+    if (response.status === 401 || response.status === 403) return true;
+    if (!response.ok) return false;
+    const payload = (await response.json().catch(() => null)) as { authenticated?: boolean } | null;
+    return payload?.authenticated === false;
+  } catch {
     return false;
   }
-
-  return true;
-};
-
-const runWhenDocumentCanRegisterServiceWorker = (task: () => void): void => {
-  let completed = false;
-  const run = () => {
-    if (completed) return;
-    if (canUseServiceWorker()) {
-      completed = true;
-      task();
-    }
-  };
-
-  const afterLoad = () => {
-    setTimeout(run, 0);
-  };
-
-  if (document.readyState === 'complete') {
-    afterLoad();
-  } else {
-    window.addEventListener('load', afterLoad, { once: true });
-  }
-
-  const documentState = document as PrerenderingDocument;
-  if (documentState.prerendering || String(document.visibilityState) === 'prerender') {
-    document.addEventListener('visibilitychange', run, { once: true });
-  }
-};
-
-const registerPwaServiceWorker = (): void => {
-  runWhenDocumentCanRegisterServiceWorker(() => {
-    try {
-      registerSW({
-        onRegisterError(error: unknown) {
-          console.warn('[PWA] service worker registration skipped:', error);
-        },
-      });
-    } catch (error) {
-      console.warn('[PWA] service worker registration skipped:', error);
-    }
-  });
-};
-
-const unregisterDevelopmentServiceWorkers = (): void => {
-  runWhenDocumentCanRegisterServiceWorker(() => {
-    void navigator.serviceWorker.getRegistrations()
-      .then((registrations) => Promise.all(registrations.map((registration) => registration.unregister())))
-      .catch(() => {});
-  });
 };
 
 const start = async (): Promise<void> => {
-  window.__OPENCHAMBER_RUNTIME_APIS__ = createConfiguredWebAPIs();
-
-
-
-  watchHostedSurfaceViewport();
-
-  if (hostedSurface === 'mobile') {
-    const { renderMobileApp } = await importAtStartup(() => import('@openchamber/ui/apps/renderMobileApp'));
-    renderMobileApp(window.__OPENCHAMBER_RUNTIME_APIS__);
+  unregisterLegacyServiceWorkers();
+  // Initialise OpenChamber's runtime URL, auth headers, fetch bridge and
+  // OpenCode client base URL. The gateway host uses the same runtimeFetch and
+  // WebSocket resolver, so sessions, cookies and URL tokens work unchanged.
+  createConfiguredWebAPIs();
+  await getDesktopRelayRestoreReady();
+  if (await needsSignIn()) {
+    const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`/classic.html?next=${encodeURIComponent(next)}`);
     return;
   }
-
-
-  await getDesktopRelayRestoreReady();
-
-
-
-  await importAtStartup(() => import('@openchamber/ui/main'));
+  installToucanGatewayHost();
+  await importAtStartup(() => import('@toucan/ui/main'));
 };
 
 startApp(start);
-
-if (import.meta.hot) {
-  import.meta.hot.on('openchamber:theme-updated', (theme: unknown) => {
-    window.dispatchEvent(new CustomEvent('openchamber:theme-hmr', { detail: theme }));
-  });
-}
-
-if (import.meta.env.PROD) {
-  registerPwaServiceWorker();
-} else {
-  unregisterDevelopmentServiceWorkers();
-}

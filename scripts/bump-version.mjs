@@ -12,6 +12,7 @@ const ROOT = path.resolve(__dirname, '..');
 export const RELEASE_PACKAGE_FILES = [
   'package.json',
   'packages/ui/package.json',
+  'packages/toucan/package.json',
   'packages/web/package.json',
   'packages/sdk/package.json',
   'packages/electron/package.json',

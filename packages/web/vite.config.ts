@@ -15,6 +15,7 @@ import { PRODUCTION_ACCOUNT_API_URL, resolveAccountApiUrl, resolveAccountRelayUr
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const packageJson = JSON.parse(readFileSync(path.resolve(__dirname, 'package.json'), 'utf-8'));
+const toucanVersion = readFileSync(path.resolve(__dirname, '../toucan/VERSION'), 'utf-8').trim();
 const pwaDevEnabled = process.env.OPENCHAMBER_DISABLE_PWA_DEV !== '1';
 const reactScanToggle = (process.env.VITE_ENABLE_REACT_SCAN ?? '').toLowerCase();
 const enableReactScan = reactScanToggle === '1' || reactScanToggle === 'true' || reactScanToggle === 'on' || reactScanToggle === 'yes';
@@ -30,6 +31,7 @@ const aliases = [
   { find: '@openchamber/sdk/schemas', replacement: path.resolve(__dirname, '../sdk/src/schemas.ts') },
   { find: '@openchamber/sdk', replacement: path.resolve(__dirname, '../sdk/src/index.ts') },
   { find: '@openchamber/ui', replacement: path.resolve(__dirname, '../ui/src') },
+  { find: '@toucan/ui', replacement: path.resolve(__dirname, '../toucan/src') },
   { find: '@web', replacement: path.resolve(__dirname, './src') },
   { find: '@', replacement: path.resolve(__dirname, '../ui/src') },
 ];
@@ -90,7 +92,7 @@ export default defineConfig({
         path.resolve(__dirname, '../ui/src/main.tsx'),
         path.resolve(__dirname, '../ui/src/components/chat/MarkdownRendererImpl.tsx'),
       ],
-      document: 'index.html',
+      document: 'classic.html',
       protocols: ['openchamber-ui:'],
     }),
     shareDocumentPlugin({
@@ -128,6 +130,7 @@ export default defineConfig({
     'process.env': {},
     global: 'globalThis',
     __APP_VERSION__: JSON.stringify(packageJson.version),
+    __TOUCAN_VERSION__: JSON.stringify(toucanVersion),
     'import.meta.env.OPENCHAMBER_ACCOUNT_API_URL': JSON.stringify(accountApiUrl ?? ''),
     'import.meta.env.OPENCHAMBER_ACCOUNT_RELAY_URL': JSON.stringify(accountRelayUrl ?? ''),
     'import.meta.env.OPENCHAMBER_ACCOUNT_PRODUCTION_API_URL': JSON.stringify(PRODUCTION_ACCOUNT_API_URL),
@@ -165,6 +168,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
+        classic: path.resolve(__dirname, 'classic.html'),
         mobile: path.resolve(__dirname, 'mobile.html'),
         miniChat: path.resolve(__dirname, 'mini-chat.html'),
       },

@@ -38,6 +38,12 @@
       "@openchamber/ui/*": [
         "../ui/src/*"
       ],
+      "@toucan/ui": [
+        "../toucan/src/main.tsx"
+      ],
+      "@toucan/ui/*": [
+        "../toucan/src/*"
+      ],
       "@openchamber/web/*": [
         "./src/*"
       ]
@@ -45,7 +51,8 @@
   },
   "include": [
     "src",
-    "../ui/src/**/*.d.ts"
+    "../ui/src/**/*.d.ts",
+    "../toucan/src/vite-env.d.ts"
   ],
   "references": [
     {

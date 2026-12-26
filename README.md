@@ -2,6 +2,16 @@
 
 English | [简体中文](README.zh-CN.md)
 
+> [!NOTE]
+> **Toucan fork.** This repository is the Toucan Charcoal fork of OpenChamber
+> (`hyzek/toucan-openchamber`, based on OpenChamber 2.12.0 at `e4c5101`).
+> `/` now serves the **Toucan v0.15 Charcoal UI** (`packages/toucan`) wired to
+> OpenChamber's server, gateway, config layer and event hub. The original
+> OpenChamber UI remains at `/classic.html` and handles password/passkey/account
+> sign-in. Read [`TOUCAN.md`](TOUCAN.md) for the fork architecture, run
+> commands, verification and limits. Upstream OpenChamber documentation below
+> still describes the server, runtimes, connectors and classic UI.
+
 [![GitHub stars](https://img.shields.io/github/stars/openchamber/openchamber?style=flat&labelColor=100F0F&color=66800B)](https://github.com/openchamber/openchamber/stargazers)
 [![GitHub release](https://img.shields.io/github/v/release/openchamber/openchamber?style=flat&labelColor=100F0F&color=205EA6)](https://github.com/openchamber/openchamber/releases/latest)
 [![Discord](https://img.shields.io/badge/Discord-join.svg?style=flat&labelColor=100F0F&color=8B7EC8&logo=discord&logoColor=FFFCF0)](https://discord.gg/ZYRSdnwwKA)
